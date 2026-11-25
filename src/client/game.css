@@ -1,0 +1,1417 @@
+/* Expanded game view only. Here a swipe is a knife: nothing may scroll or zoom. */
+
+html,
+body,
+#root {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.app {
+  height: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+}
+
+.app--result {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+/* Rows are pinned, so hiding the guest bar on a short screen can never push the board
+   into a zero-height row. */
+.app:not(.app--result) > .top {
+  grid-row: 1;
+}
+.app:not(.app--result) > .guests {
+  grid-row: 2;
+}
+.app:not(.app--result) > .goal {
+  grid-row: 3;
+}
+.app:not(.app--result) > .board {
+  grid-row: 4;
+}
+.app:not(.app--result) > .bar {
+  grid-row: 5;
+}
+
+/* ── header ── */
+
+.top__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* ── guests ── */
+
+.guests {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.guest {
+  position: relative;
+  flex: 1 1 0;
+  max-width: 96px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 5px 2px 6px;
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 14px 12px 15px 11px;
+  box-shadow: 0 3px 0 rgba(59, 33, 16, 0.85);
+  transition:
+    transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.3s,
+    background 0.3s;
+}
+
+.guest--you {
+  background: #fff9c9;
+}
+
+.guest--up {
+  transform: translateY(-5px) rotate(-3deg) scale(1.06);
+  background: var(--butter);
+}
+
+.guest--done {
+  opacity: 0.55;
+}
+
+.guest__n {
+  position: absolute;
+  top: -7px;
+  left: -5px;
+  width: 19px;
+  height: 19px;
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 12px;
+  color: var(--cream);
+  background: var(--ink);
+  border-radius: 50%;
+}
+
+.guest__name {
+  font-family: var(--display);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.guest .taste {
+  font-size: 14px;
+}
+
+/* Five plates: tighter cards. */
+.guests--5 .guest .taste {
+  font-size: 12.5px;
+  gap: 1px;
+}
+
+.guests--5 .guest .taste svg {
+  width: 12px;
+  height: 12px;
+}
+
+.goal {
+  margin: 7px 0 0;
+  text-align: center;
+  font-size: 20px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.goal--warn {
+  color: var(--cherry-dark);
+  animation: shake 0.35s;
+}
+
+/* ── board ── */
+
+.board {
+  position: relative;
+  min-height: 0;
+}
+
+.board canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.seats {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.seats--crowd,
+.seats--chef {
+  opacity: 0;
+}
+
+.seat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.seat__pop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -60%);
+  animation: hop 0.45s cubic-bezier(0.3, 1.7, 0.5, 1) both;
+}
+
+.seat__pct {
+  margin-top: -3px;
+  font-family: var(--display);
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 6px 3px;
+  color: var(--ink);
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+}
+
+.seat--you .seat__pct {
+  background: var(--butter);
+  font-size: 17px;
+}
+
+/* ── bottom bar ── */
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+}
+
+.status {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pips {
+  display: flex;
+  gap: 1px;
+}
+
+.pips[data-nudge='true'] {
+  animation: shake 0.35s;
+}
+
+.pip {
+  width: 16px;
+  height: 36px;
+  transform: rotate(14deg);
+  transition:
+    opacity 0.2s,
+    transform 0.25s;
+}
+
+.pip--used {
+  opacity: 0.25;
+  transform: rotate(14deg) translateY(5px) scale(0.86);
+}
+
+.count {
+  font-family: var(--display);
+  font-size: 21px;
+  padding: 2px 9px 3px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 14px 12px 15px 11px;
+  white-space: nowrap;
+  transition: background 0.2s;
+}
+
+.count__plate {
+  font-size: 15px;
+}
+
+.count--ready {
+  background: var(--mint);
+}
+
+.count--warn {
+  background: #ffc9bd;
+}
+
+.bar .btn--serve {
+  min-width: 112px;
+}
+
+.btn--pulse {
+  animation: pulse 0.9s ease-in-out infinite;
+}
+
+/* ── result card ── */
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 20px 17px 21px 16px;
+  box-shadow: 0 5px 0 var(--ink);
+  animation: rise 0.35s ease-out;
+}
+
+.views {
+  display: flex;
+  gap: 4px;
+  margin-top: -2px;
+}
+
+.tab {
+  flex: 1;
+  font-family: var(--display);
+  font-size: 14px;
+  padding: 5px 4px 6px;
+  color: var(--ink);
+  background: transparent;
+  border: 2.5px solid var(--ink);
+  border-radius: 11px 9px 12px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab--on {
+  background: var(--butter);
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.score__num {
+  font-family: var(--display);
+  font-size: 46px;
+  line-height: 1;
+  color: var(--butter);
+  -webkit-text-stroke: 7px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 4px 0 var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.score__side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.score__word {
+  font-family: var(--display);
+  font-size: 20px;
+  line-height: 1.05;
+}
+
+.score__sub {
+  font-size: 16px;
+  line-height: 1.1;
+  opacity: 0.8;
+}
+
+.stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 17px;
+  line-height: 1.1;
+}
+
+.stats b {
+  font-family: var(--display);
+  font-weight: 400;
+}
+
+.streak {
+  font-family: var(--display);
+  font-size: 17px;
+}
+
+.hist {
+  width: 100%;
+  height: 30px;
+  display: block;
+}
+
+.hist__bar {
+  fill: #e8c98f;
+}
+
+.hist__me {
+  fill: var(--cherry);
+}
+
+.hist__chef {
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+
+.hist__fair {
+  stroke: rgba(59, 33, 16, 0.35);
+  stroke-width: 1;
+}
+
+.top3 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.top3 li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.top3__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top3__score {
+  font-family: var(--display);
+}
+
+.avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  object-fit: cover;
+  background: #fff;
+  flex: none;
+}
+
+.avatar--letter {
+  display: grid;
+  place-items: center;
+  font-family: var(--display);
+  font-size: 11px;
+  background: var(--mint);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.actions .btn {
+  height: 46px;
+}
+
+.next {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1;
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.next__faces {
+  display: inline-flex;
+  filter: grayscale(1) brightness(0.9);
+}
+
+.next__faces .face {
+  margin-left: -4px;
+}
+
+.sheet {
+  position: absolute;
+  inset: 6px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 16px;
+  animation: rise 0.2s ease-out;
+}
+
+.sheet--error {
+  inset: auto 10px 10px;
+  align-items: center;
+  text-align: center;
+}
+
+.sheet__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 19px;
+}
+
+.sheet__preview {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 16px;
+  background: #fff;
+  border: 2px dashed rgba(59, 33, 16, 0.4);
+  border-radius: 10px;
+}
+
+/* ── loading ── */
+
+.loading {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 20px;
+}
+
+.loading__knife {
+  width: 14px;
+  height: 46px;
+  background: linear-gradient(#e5484d 0 30%, #eef2f6 30%);
+  border: 3px solid var(--ink);
+  border-radius: 6px 6px 10px 10px;
+  animation: chop 0.6s ease-in-out infinite;
+}
+
+@keyframes chop {
+  50% {
+    transform: translateY(10px) rotate(8deg);
+  }
+}
+
+@keyframes hop {
+  from {
+    transform: translate(-50%, -160%) scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.06) rotate(-1.5deg);
+  }
+}
+
+@keyframes shake {
+  20% {
+    transform: translateX(-5px) rotate(-2deg);
+  }
+  50% {
+    transform: translateX(5px) rotate(2deg);
+  }
+  80% {
+    transform: translateX(-3px);
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+
+/* Short screens: tighten the chrome so the food keeps its room. */
+@media (max-height: 600px) {
+  .guest .face {
+    width: 30px;
+    height: 30px;
+  }
+  .guest__name {
+    display: none;
+  }
+  .goal {
+    font-size: 17px;
+    margin-top: 4px;
+  }
+  .score__num {
+    font-size: 36px;
+  }
+  .top3 {
+    display: none;
+  }
+}
+
+@media (max-height: 460px) {
+  .guests {
+    display: none;
+  }
+  .bar {
+    min-height: 50px;
+  }
+  .btn {
+    height: 44px;
+  }
+}
+
+/* A phone held sideways: the food takes the left, guests and controls stack on the right. */
+@media (max-height: 460px) and (min-aspect-ratio: 5/4) {
+  .app:not(.app--result) {
+    max-width: none;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    column-gap: 12px;
+  }
+  .app:not(.app--result) > .board {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+  .app:not(.app--result) > .top {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .app:not(.app--result) > .guests {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+  }
+  .app:not(.app--result) > .goal {
+    grid-column: 2;
+    grid-row: 3;
+    white-space: normal;
+    align-self: start;
+  }
+  .app:not(.app--result) > .bar {
+    grid-column: 2;
+    grid-row: 4;
+  }
+}
+
+/* Wide, short screens (desktop modal): the result card sits beside the food. */
+@media (min-width: 720px) and (min-aspect-ratio: 5/4) {
+  .app--result {
+    max-width: 980px;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .app--result .top {
+    grid-column: 1 / -1;
+  }
+  .app--result .card {
+    align-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn--pulse,
+  .seat__pop {
+    animation: none;
+  }
+}
+
+/* ───────────── liveliness & feedback ───────────── */
+
+/* Guests are alive: a gentle bob and the odd blink. */
+.guest .face {
+  animation: bob 2.6s ease-in-out infinite;
+  animation-delay: inherit;
+}
+
+.guest .eyes,
+.seat .eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4.2s infinite;
+  animation-delay: inherit;
+}
+
+.guest--up .face {
+  animation: wiggle 0.5s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-2.5px) rotate(-2deg);
+  }
+}
+
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes wiggle {
+  25% {
+    transform: rotate(-8deg) scale(1.08);
+  }
+  75% {
+    transform: rotate(8deg) scale(1.08);
+  }
+}
+
+/* The plate counter pops every time it changes. */
+.count {
+  animation: pop 0.28s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.8);
+  }
+}
+
+.goal {
+  animation: fade-in 0.25s ease-out;
+}
+
+.goal--warn {
+  animation: shake 0.35s;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+/* Speech bubbles as guests grab their piece. */
+.bubble {
+  position: relative;
+  margin-bottom: 4px;
+  padding: 3px 8px 4px;
+  font-family: var(--display);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  animation: bubble 1.9s ease-out both;
+}
+
+.bubble::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 8px;
+  height: 8px;
+  background: #fff;
+  border-right: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.seat--you .bubble {
+  background: var(--butter);
+}
+
+.seat--you .bubble::after {
+  background: var(--butter);
+}
+
+@keyframes bubble {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) translateY(8px);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  20%,
+  78% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* Result card entrance: everything arrives in a little cascade. */
+.card > * {
+  animation: rise 0.35s ease-out both;
+}
+
+.card > :nth-child(2) {
+  animation-delay: 0.04s;
+}
+.card > :nth-child(3) {
+  animation-delay: 0.08s;
+}
+.card > :nth-child(4) {
+  animation-delay: 0.12s;
+}
+.card > :nth-child(5) {
+  animation-delay: 0.16s;
+}
+.card > :nth-child(6) {
+  animation-delay: 0.2s;
+}
+.card > :nth-child(7) {
+  animation-delay: 0.24s;
+}
+
+.score__num--done {
+  animation: thump 0.35s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+@keyframes thump {
+  50% {
+    transform: scale(1.12) rotate(-2deg);
+  }
+}
+
+.chip {
+  display: inline-block;
+  padding: 1px 6px 2px;
+  font-family: var(--display);
+  font-size: 13px;
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+.chip--up {
+  background: var(--mint);
+}
+
+.chip--down {
+  background: #ffc9bd;
+}
+
+.stats {
+  gap: 8px;
+}
+
+.stats__tries {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.stats__muted {
+  opacity: 0.7;
+}
+
+.trypips {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.trypip {
+  width: 14px;
+  height: 14px;
+  fill: transparent;
+  stroke: var(--ink);
+  stroke-width: 2.6;
+}
+
+.trypip--used {
+  fill: #f2b83d;
+}
+
+.hist rect {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.top3 li {
+  animation: slide-in 0.3s ease-out both;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+}
+
+.btn--pulse-soft {
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@keyframes pulse-soft {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+/* "New best!" rubber stamp. */
+.stamp {
+  position: absolute;
+  top: 54px;
+  right: 8px;
+  z-index: 2;
+  padding: 4px 10px 5px;
+  font-family: var(--display);
+  font-size: 18px;
+  color: var(--cream);
+  background: var(--cherry);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 var(--ink);
+  transform: rotate(6deg);
+  pointer-events: none;
+  animation:
+    stamp 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both,
+    stamp-out 0.5s ease-in 2.6s forwards;
+}
+
+@keyframes stamp-out {
+  to {
+    opacity: 0;
+    transform: rotate(10deg) scale(0.7) translateY(-10px);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-12deg) scale(2.2);
+  }
+}
+
+.sheet--warn {
+  background: #fff9e8;
+}
+
+.sheet__body {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.sheet__body b {
+  font-family: var(--display);
+  font-weight: 400;
+}
+
+/* Confetti burst from the middle of the board. */
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 4;
+}
+
+.confetti span {
+  position: absolute;
+  top: 55%;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  animation: confetti 1.6s cubic-bezier(0.2, 0.6, 0.4, 1) both;
+}
+
+@keyframes confetti {
+  0% {
+    transform: translate(0, 0) rotate(0);
+    opacity: 1;
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--dx), calc(var(--dy) + 340px)) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guest .face,
+  .guest .eyes,
+  .confetti,
+  .btn--pulse-soft,
+  .hist rect,
+  .card > * {
+    animation: none !important;
+  }
+}
+
+.sheet__note {
+  margin: -2px 0 0;
+  font-size: 15px;
+  opacity: 0.75;
+}
+
+/* ───────────── clarity pass: onboarding, preview, coach ───────────── */
+
+.top__btns {
+  display: flex;
+  gap: 6px;
+}
+
+/* Guest cards are buttons now: tap one to hear its rule. */
+.guests > li {
+  flex: 1 1 0;
+  max-width: 96px;
+  min-width: 0;
+  display: flex;
+}
+
+.guest {
+  flex: 1 1 auto;
+  max-width: none;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+  animation-delay: inherit;
+}
+
+.guest:active {
+  transform: translateY(2px);
+}
+
+.guest--done {
+  opacity: 0.6;
+}
+
+/* The hint line doubles as the coach: it changes colour with what it is saying. */
+.goal {
+  min-height: 24px;
+}
+
+.goal--spot {
+  font-family: var(--display);
+  font-size: 17px;
+  color: #6b3a12;
+}
+
+.goal--ready {
+  color: #24632a;
+}
+
+.goal--warn {
+  color: #a3232d;
+}
+
+/* Preview of who would pick what, before serving: small, calm, clearly "not yet". */
+.seats--ghost .seat__pop {
+  transform: translate(-50%, -50%) scale(0.72);
+  animation: ghost-in 0.3s ease-out both;
+  filter: drop-shadow(0 2px 0 rgba(59, 33, 16, 0.35));
+}
+
+.seats--ghost .seat .face {
+  animation: bob 2.2s ease-in-out infinite;
+}
+
+@keyframes ghost-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+}
+
+.count__label {
+  font-family: var(--hand);
+  font-size: 15px;
+}
+
+/* Serve is always tappable; when it is not ready it looks quiet and explains itself. */
+.btn--off {
+  opacity: 0.55;
+  filter: saturate(0.35);
+}
+
+/* How to play: five short lines. */
+.help {
+  inset: 8px 4px auto;
+  align-items: stretch;
+  gap: 10px;
+  box-shadow: 0 6px 0 var(--ink);
+  z-index: 6;
+}
+
+.help__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 18px;
+  line-height: 1.15;
+}
+
+.help__list li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.help__icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  background: var(--butter);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 10px 13px 9px;
+}
+
+/* Result card: what happened, and what to try next. */
+.ate {
+  margin: -2px 0 0;
+  font-size: 16px;
+  line-height: 1.1;
+}
+
+.ate b {
+  font-family: var(--display);
+  font-weight: 400;
+}
+
+.tip {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  font-size: 16px;
+  line-height: 1.15;
+  background: #fff9c9;
+  border: 2.5px solid var(--ink);
+  border-radius: 13px 11px 14px 10px;
+}
+
+.tip .face,
+.tip__star {
+  flex: none;
+}
+
+.tip__star {
+  font-size: 22px;
+}
+
+/* Contrast: small print stays fully legible. */
+.score__sub,
+.next,
+.stats__muted,
+.sheet__note {
+  opacity: 1;
+  color: #5a3a22;
+}
+
+.hist {
+  height: 24px;
+}
+
+@media (max-height: 700px) {
+  .card .top3 {
+    display: none;
+  }
+}
+
+@media (max-height: 600px) {
+  .card .hist {
+    display: none;
+  }
+}
+
+/* ───────────── result card: one focused body per tab ───────────── */
+
+.card__body {
+  height: 168px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.card__body > * {
+  animation: rise 0.25s ease-out both;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.score__num--chef {
+  color: #fff4dc;
+}
+
+/* Score track: everyone's scores as a skyline, with fair / chef / you labelled. */
+.track {
+  position: relative;
+  padding-top: 2px;
+}
+
+.track__bars {
+  height: 30px;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  border-bottom: 2.5px solid var(--ink);
+}
+
+.track__bar {
+  flex: 1;
+  background: #e8c98f;
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  transform-origin: bottom;
+  animation: grow 0.45s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.track__bar--me {
+  background: var(--cherry);
+}
+
+.track__marks {
+  position: relative;
+  height: 17px;
+}
+
+.track__mark {
+  position: absolute;
+  top: 2px;
+  transform: translateX(-50%);
+  font-family: var(--display);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  color: #5a3a22;
+}
+
+.track__mark::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 2.5px;
+  height: 5px;
+  background: var(--ink);
+}
+
+.track__mark--chef {
+  color: #7a5200;
+}
+
+.track__mark--me {
+  top: -47px;
+  padding: 1px 5px 2px;
+  color: var(--cream);
+  background: var(--cherry);
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+}
+
+.track__mark--me::before {
+  display: none;
+}
+
+/* Today's top five. */
+.board5 {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.board5 li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 1px 6px;
+  font-size: 15px;
+  line-height: 1.1;
+  border-radius: 8px;
+  animation: slide-in 0.3s ease-out both;
+}
+
+.board5__me {
+  background: var(--butter);
+}
+
+.board5__rank {
+  width: 16px;
+  font-family: var(--display);
+  text-align: center;
+}
+
+.board5__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board5__score {
+  font-family: var(--display);
+}
+
+@media (max-height: 600px) {
+  .card__body {
+    height: 132px;
+  }
+  .card__body .tip {
+    display: none;
+  }
+  .board5 li:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+/* Crowd tab fit: a compact track with the "you" flag above your bar, and tight rows. */
+.card__body {
+  height: 176px;
+  gap: 5px;
+}
+
+.track {
+  padding-top: 17px;
+}
+
+.track__bars {
+  position: relative;
+  height: 24px;
+}
+
+.track__me {
+  position: absolute;
+  top: -17px;
+  transform: translateX(-50%);
+  padding: 0 5px 1px;
+  font-family: var(--display);
+  font-size: 12px;
+  line-height: 1.1;
+  color: var(--cream);
+  background: var(--cherry);
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+.track__marks {
+  height: 15px;
+}
+
+.board5 li {
+  line-height: 18px;
+  padding: 0 6px;
+}
+
+.board5 .avatar {
+  width: 17px;
+  height: 17px;
+  font-size: 10px;
+}
+
+.score__num--chef {
+  color: var(--butter);
+}
+
+@media (max-height: 600px) {
+  .card__body {
+    height: 136px;
+  }
+}
+
+.card__body {
+  height: 182px;
+}
+
+@media (max-height: 600px) {
+  .card__body {
+    height: 144px;
+  }
+}
+
+/* Help icons read best on white tiles (their fills are butter-yellow). */
+.help__icon {
+  background: #fff;
+}
+
+.help__icon .ico {
+  width: 26px;
+  height: 26px;
+}

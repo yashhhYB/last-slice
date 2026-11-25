@@ -1,0 +1,190 @@
+@import '@fontsource/lilita-one/latin-400.css';
+@import '@fontsource/patrick-hand/latin-400.css';
+
+/* Shared by the inline start screen and the expanded game. Nothing here blocks scrolling:
+   gesture locking lives only in game.css (expanded mode). */
+
+:root {
+  --ink: #3b2110;
+  --cream: #fff4dc;
+  --paper: #fbe7c1;
+  --cherry: #e5484d;
+  --cherry-dark: #b8303a;
+  --butter: #ffd35a;
+  --mint: #bfe8a8;
+  --display: 'Lilita One', 'Arial Rounded MT Bold', sans-serif;
+  --hand: 'Patrick Hand', 'Comic Sans MS', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  color: var(--ink);
+  font-family: var(--hand);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(90deg, rgba(229, 72, 77, 0.13) 50%, transparent 50%),
+    linear-gradient(rgba(229, 72, 77, 0.13) 50%, transparent 50%);
+  background-size: 44px 44px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  font: inherit;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: 0.5px;
+  color: var(--cream);
+  -webkit-text-stroke: 5px var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--ink);
+  transform: rotate(-2deg);
+  white-space: nowrap;
+}
+
+.wordmark span {
+  color: var(--butter);
+}
+
+.daychip {
+  font-family: var(--display);
+  font-size: 15px;
+  padding: 3px 9px 4px;
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 10px 13px 9px;
+  white-space: nowrap;
+}
+
+.btn {
+  font-family: var(--display);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--cream);
+  border: 3px solid var(--ink);
+  border-radius: 18px 15px 19px 14px;
+  box-shadow: 0 5px 0 var(--ink);
+  height: 52px;
+  padding: 0 20px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  transition:
+    transform 0.06s,
+    box-shadow 0.06s,
+    filter 0.2s,
+    opacity 0.2s;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  filter: saturate(0.3);
+  cursor: default;
+}
+
+.btn--serve {
+  color: var(--cream);
+  background: var(--cherry);
+  text-shadow: 0 2px 0 var(--cherry-dark);
+}
+
+.btn--cream {
+  background: var(--cream);
+}
+
+.btn--round {
+  width: 52px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.btn--round svg {
+  width: 28px;
+  height: 28px;
+}
+
+.btn--small {
+  width: 38px;
+  height: 36px;
+  border-radius: 13px 11px 14px 10px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.btn--small svg {
+  width: 21px;
+  height: 21px;
+}
+
+.btn--grow {
+  flex: 1;
+  min-width: 0;
+  padding: 0 10px;
+  font-size: 19px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.face {
+  display: block;
+  overflow: visible;
+}
+
+.taste {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--hand);
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.taste svg {
+  flex: none;
+}
+
+/* Hand-drawn icons sit on the text baseline inside buttons, chips and lists. */
+.ico {
+  flex: none;
+  vertical-align: -0.18em;
+}
+
+.btn .ico {
+  margin-right: 2px;
+}
+
+.daychip--streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* Keyboard users (desktop) always see where they are. */
+:focus-visible {
+  outline: 3px solid #2b6cb0;
+  outline-offset: 2px;
+}
