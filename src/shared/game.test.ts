@@ -266,15 +266,3 @@ describe('no crumbs', () => {
     expect(fine?.picks[0]?.guest).toBe('dot');
   });
 });
-
-describe('result comment', () => {
-  it('is spoiler-free and readable', async () => {
-    const { resultCommentText } = await import('./api');
-    const text = resultCommentText({ dayNumber: 7, foodName: 'Pizza', score: 123.45, percentile: 81.6, streak: 4, guestEmoji: '🍕😋' });
-    expect(text).toContain('Last Slice #7');
-    expect(text).toContain('123.5');
-    expect(text).toContain('82%');
-    expect(text).toContain('4-day streak');
-    expect(text).not.toMatch(/\d+\.\d+,\s*\d/); // no coordinates
-  });
-});

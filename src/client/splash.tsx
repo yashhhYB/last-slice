@@ -4,12 +4,12 @@ import './splash.css';
 import { requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { TodayResponse } from '../shared/api';
+import { TABLE_GOAL, tableMeter, type TodayResponse } from '../shared/api';
 import { formatDay } from '../shared/dates';
 import { FOODS } from '../shared/level';
 import { fetchToday } from './api';
 import { paintPreview } from './board';
-import { Face, TasteChip } from './Face';
+import { Face, TasteChip, ToppingIcon } from './Face';
 import { FlameIcon } from './icons';
 
 /** Who made the game (shown as attribution on the start screen). */
@@ -56,6 +56,9 @@ const Splash = () => {
   };
 
   const level = today?.level;
+  const table = today ? tableMeter(today.histogram) : null;
+  const goal = Math.round(TABLE_GOAL * 100);
+  const me = today?.me ?? null;
   const played = today?.played ?? null;
 
   return (
@@ -63,6 +66,11 @@ const Splash = () => {
       <div className="splash__head">
         <h1 className="wordmark wordmark--big">
           Last <span>Slice</span>
+          {today?.bonus && (
+            <span className="cherrytop" title="Yesterday's table reached its goal: a cherry on top">
+              <ToppingIcon kind="cherry" size={26} />
+            </span>
+          )}
         </h1>
         {level && (
           <div className="splash__chips">
@@ -94,6 +102,18 @@ const Splash = () => {
         {level ? `Cut ${level.guests.length + 1} pieces. They pick first. You get the last.` : 'Cut it. They pick first. You get the last.'}
       </p>
 
+      {table && table.plates > 0 && (
+        <div className="table" aria-label={`Today's table: ${table.plates} plates, ${table.percent}% fair or better, goal ${goal}%`}>
+          <span className="table__bar">
+            <span className="table__fill" style={{ width: `${Math.min(100, table.percent)}%` }} />
+            <span className="table__goal" style={{ left: `${goal}%` }} />
+          </span>
+          <span className="table__text">
+            <b>{table.plates}</b> {table.plates === 1 ? 'plate' : 'plates'} · <b>{table.percent}%</b> fair or better · goal {goal}%
+          </span>
+        </div>
+      )}
+
       <div className="splash__cta">
         <button className="btn btn--serve btn--play" onClick={failed ? load : play} disabled={!today && !failed}>
           {failed
@@ -106,13 +126,13 @@ const Splash = () => {
                 ? 'Play this archive cake'
                 : 'Cut the cake'}
         </button>
+        {me && me.played > 0 && (
+          <span className="splash__count">
+            You: <b>{me.played}</b> played · avg <b>{me.average.toFixed(0)}</b> · best <b>{me.best.toFixed(0)}</b>
+          </span>
+        )}
         <span className="splash__count">
-          {today && today.players > 0 && (
-            <>
-              <b>{today.players}</b> {today.players === 1 ? 'cutter' : 'cutters'} today ·{' '}
-            </>
-          )}
-          a daily game by u/{AUTHOR}
+          {today?.votedFirst ? `The table voted ${today.votedFirst} first · ` : ''}a daily game by u/{AUTHOR}
         </span>
       </div>
     </div>

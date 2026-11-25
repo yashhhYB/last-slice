@@ -88,6 +88,10 @@ export class BoardView {
   private chefSegs: Seg[] = [];
   private chefMine: Polygon | null = null;
   private highlight: number | null = null;
+  /** Faint lines of the player's previous cut, shown while they try again. */
+  private ghostSegs: Seg[] = [];
+  /** The player asked their device for less motion: no screen shake, fewer flying crumbs. */
+  private readonly calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   private spread = SPREAD;
   private shake = 0;
   private raf = 0;
@@ -194,6 +198,12 @@ export class BoardView {
     this.wake();
   }
 
+  /** Shows (or clears) the previous try's cut as faint dashed lines to improve on. */
+  setGhost(cuts: readonly Cut[] | null): void {
+    this.ghostSegs = cuts ? cutSegments(replay(this.level, cuts).pieces, this.level.outline) : [];
+    this.wake();
+  }
+
   setChef(cuts: readonly Cut[], mine: number | null): void {
     const state = replay(this.level, cuts);
     this.chefSegs = cutSegments(state.pieces, this.level.outline);
@@ -211,10 +221,10 @@ export class BoardView {
   /** A fresh, uncut food lands on the table: crumbs puff out around it. */
   fresh(game: GameState): void {
     this.reset(game);
-    this.shake = 0.8;
+    this.shake = this.calm ? 0 : 0.8;
     const colors = FOOD_ART[this.level.food].crumbs;
     const outline = this.level.outline;
-    for (let i = 0; i < 46; i++) {
+    for (let i = 0; i < (this.calm ? 12 : 46); i++) {
       const p = outline[Math.floor(Math.random() * outline.length)];
       if (!p) continue;
       const len = Math.hypot(p.x, p.y) || 1;
@@ -377,7 +387,7 @@ export class BoardView {
     const d = { x: (fx.b.x - fx.a.x) / len, y: (fx.b.y - fx.a.y) / len };
     const n = { x: -d.y, y: d.x };
     const colors = FOOD_ART[this.level.food].crumbs;
-    this.shake = 1;
+    this.shake = this.calm ? 0 : 1;
 
     for (const { parent, children } of fx.splits) {
       const off = pieceOffset(parent, this.game.center);
@@ -397,7 +407,7 @@ export class BoardView {
         const p = { x: a.x + d.x * t, y: a.y + d.y * t };
         if (pointInPolygon(p, parent.poly)) onCake.push(p);
       }
-      const count = Math.min(22, Math.max(6, Math.round(onCake.length / 2)));
+      const count = this.calm ? 5 : Math.min(22, Math.max(6, Math.round(onCake.length / 2)));
       for (let i = 0; i < count; i++) {
         const p = onCake[Math.floor(Math.random() * onCake.length)];
         if (!p) break;
@@ -527,6 +537,7 @@ export class BoardView {
       g.drawImage(this.heatLayer, this.topBox.x, this.topBox.y, this.topBox.w, this.topBox.h);
     }
     if (this.view === 'chef') this.drawChef();
+    if (this.interactive && this.view === 'pieces' && this.ghostSegs.length > 0) this.drawGhost();
 
     this.drawFlashes();
     this.drawCrumbs();
@@ -591,6 +602,21 @@ export class BoardView {
       g.stroke();
       g.setLineDash([]);
     }
+  }
+
+  private drawGhost(): void {
+    const g = this.g;
+    g.lineCap = 'round';
+    g.setLineDash([2, 7]);
+    g.lineWidth = 2.6;
+    g.strokeStyle = 'rgba(255, 248, 230, 0.85)';
+    for (const [a, b] of this.ghostSegs) {
+      g.beginPath();
+      g.moveTo(a.x, a.y);
+      g.lineTo(b.x, b.y);
+      g.stroke();
+    }
+    g.setLineDash([]);
   }
 
   private drawChef(): void {

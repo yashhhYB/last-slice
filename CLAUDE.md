@@ -27,6 +27,18 @@ with Your cut / Crowd / Chef's cut views.
   until Serve). Serve is never a dead button: tapping early explains what is missing.
 - Result card: "you ate X% · fair is Y%" plus one coach tip (src/shared/coach.ts, tested).
 
+## Community layer (added 2026-11-25 from the user's winning-plan research)
+- "Who picks first tomorrow?" vote between tomorrow's first two guests; settled by the first
+  request of the day in getDay (src/server/core/days.ts), re-verified by the solver.
+- Fair Table meter (share of players at ≥100, goal 75%) on the start screen and podium comment.
+- Streak flair is OPT-IN (Devvit Rules: consent before changing a user's account).
+- Score shares: shareLine() in src/shared/share.ts, submitted runAs USER as a reply to the
+  app's pinned comment. Pinned comment carries a daily question.
+- Before serving, the player's piece only gets a rough tag (small / about fair / big). Never
+  show its exact size before Serve: with free Undo that would make the game trial and error.
+- Decided against a separate practice plate (the brief says minimise setup screens); revisit
+  only if hallway tests still show confusion.
+
 ## Daily menu (seeded from the UTC date, shown in local date)
 Rotate real foods: revani tray, pizza, watermelon slice, chocolate bar,
 croissant, cheese wedge, paratha, pie. Each day varies: piece count, cuts

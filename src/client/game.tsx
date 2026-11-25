@@ -5,7 +5,7 @@ import { canRunAsUser, navigateTo, showLoginPrompt, showToast } from '@devvit/we
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { histBucket, HIST_BUCKETS, type ResultResponse, type TodayResponse } from '../shared/api';
-import { formatCountdown, formatDay } from '../shared/dates';
+import { formatCountdown, formatDayShort } from '../shared/dates';
 import {
   applyCut,
   canServe,
@@ -23,8 +23,10 @@ import {
 } from '../shared/game';
 import { coachTip, pickReason } from '../shared/coach';
 import type { Pt } from '../shared/geometry';
-import { FOODS, plates, tasteSentence, type GuestId, type Level } from '../shared/level';
-import { fetchToday, isOffline, postComment, postPeek, postServe, postSubscribe, track } from './api';
+import { FOODS, GUESTS, plates, tasteSentence, type GuestId, type Level } from '../shared/level';
+import { shareLine } from '../shared/share';
+import { voteShares } from '../shared/vote';
+import { fetchToday, isOffline, postComment, postFlair, postPeek, postServe, postSubscribe, postVote, track } from './api';
 import { isMuted, setMuted, sfx, unlockAudio } from './audio';
 import { BoardView, type BoardView3 } from './board';
 import { Confetti } from './Confetti';
@@ -69,7 +71,7 @@ const Header = ({
         Last <span>Slice</span>
       </h1>
       <span className="daychip">
-        #{today.level.dayNumber} · {formatDay(today.level.date)}
+        #{today.level.dayNumber} · {formatDayShort(today.level.date)}
       </span>
       <span className="top__btns">
         <button className="btn btn--round btn--small" onClick={onHelp} aria-label="How to play">
@@ -238,6 +240,38 @@ const useCountdown = (until: number) => {
   return until - now > 0 ? formatCountdown(until - now) : null;
 };
 
+/**
+ * Who took what, and why: one small chip per plate in picking order, ending with yours.
+ * This is where the strategy clicks ("Pep took 46% just for the pepperoni!").
+ */
+const Recap = ({ level, served }: { level: Level; served: ServeResult }) => {
+  const piece = (id: number) => served.pieces.find((p) => p.id === id);
+  return (
+    <ol className={`recap recap--${served.picks.length + 1}`} aria-label="Who took what">
+      {served.picks.map((pick) => {
+        const guest = level.guests.find((g) => g.id === pick.guest);
+        const p = piece(pick.piece);
+        if (!guest || !p) return null;
+        return (
+          <li key={pick.guest}>
+            <Face id={guest.id} size={24} mood="happy" />
+            <span className="recap__why">{pickReason(guest, p).replace('!', '')}</span>
+            <b>{(p.share * 100).toFixed(0)}%</b>
+          </li>
+        );
+      })}
+      <li className="recap__you">
+        <YouFace size={24} />
+        <span className="recap__why">fair is {(served.fairShare * 100).toFixed(0)}%</span>
+        <b>{(served.yourShare * 100).toFixed(1)}%</b>
+      </li>
+    </ol>
+  );
+};
+
+/** A rough read of the piece that would be yours, before serving (the exact size stays hidden). */
+const sizeTag = (score: number): string => (score >= 112 ? 'big!' : score >= 92 ? 'about fair' : 'small');
+
 const ResultCard = ({
   today,
   result,
@@ -258,7 +292,7 @@ const ResultCard = ({
   onRetry: () => void;
   onPeeked: (r: ResultResponse) => void;
 }) => {
-  const [sheet, setSheet] = useState<'none' | 'comment' | 'peek'>('none');
+  const [sheet, setSheet] = useState<'none' | 'comment' | 'peek' | 'flair'>('none');
   const [asUser, setAsUser] = useState(false);
   const [commented, setCommented] = useState(result.commented);
   const [joined, setJoined] = useState(false);
@@ -271,7 +305,46 @@ const ResultCard = ({
   const delta = result.score - 100;
   const tip = served ? coachTip(today.level, served, result.chef.score) : null;
   const showLast = result.tries > 1 && !result.improved && result.last !== result.score;
-  const commentPreview = `🍰 Last Slice #${today.level.dayNumber}: I scored ${result.score.toFixed(1)} (fair = 100) · better than ${Math.round(result.percentile)}%`;
+  const commentPreview = shareLine({
+    dayNumber: today.level.dayNumber,
+    food: today.level.food,
+    foodName: FOODS[today.level.food].name,
+    score: result.score,
+    knives: result.cuts.length,
+    tries: result.tries,
+    maxTries: result.maxTries,
+    streak: result.streak,
+    chefScore: result.chef.score,
+  });
+  const [flair, setFlair] = useState(today.flair);
+  const [vote, setVote] = useState(today.tomorrow.vote);
+  const shares = vote ? voteShares(vote.counts) : null;
+
+  const doVote = async (guest: GuestId) => {
+    if (!vote || vote.mine) return;
+    if (!loggedIn && !isOffline()) {
+      showToast('Log in to vote.');
+      return;
+    }
+    sfx.tap();
+    const next = await postVote(guest);
+    if (next) {
+      setVote(next);
+      track.interaction('vote_tomorrow');
+    }
+  };
+
+  const doFlair = async (on: boolean) => {
+    setBusy(true);
+    const r = await postFlair(on);
+    setBusy(false);
+    setSheet('none');
+    if (r.ok) {
+      setFlair(r.flair);
+      track.interaction(on ? 'flair_on' : 'flair_off');
+      showToast(on ? 'Your streak now shows as flair.' : 'Streak flair is off.');
+    } else showToast('Could not change flair right now.');
+  };
 
   /** Ask Reddit (from the tap itself) whether the app may post as this player. */
   const openComment = async (e: React.MouseEvent) => {
@@ -370,15 +443,30 @@ const ResultCard = ({
                       {Math.abs(delta).toFixed(1)} {delta >= 0 ? 'over' : 'under'} fair
                     </span>
                   )}
+                  {done && showLast ? (
+                    <span className="gap"> this try {result.last.toFixed(1)}, best kept</span>
+                  ) : (
+                    done && !beatChef && <span className="gap"> {(result.chef.score - result.score).toFixed(1)} behind the chef</span>
+                  )}
                 </span>
               </div>
+              {result.streak > 0 &&
+                (loggedIn ? (
+                  <button
+                    className={`streak streak--btn ${flair === 'unset' && result.streak >= 2 ? 'streak--ask' : ''}`}
+                    onClick={() => setSheet('flair')}
+                    aria-label={`${result.streak}-day streak. Flair options`}
+                  >
+                    <FlameIcon /> {result.streak}
+                  </button>
+                ) : (
+                  <span className="streak streak--chip" aria-label={`${result.streak}-day streak`}>
+                    <FlameIcon /> {result.streak}
+                  </span>
+                ))}
             </div>
 
-            {served && (
-              <p className="ate">
-                This cut: you ate <b>{(served.yourShare * 100).toFixed(1)}%</b> · a fair share is <b>{(served.fairShare * 100).toFixed(1)}%</b>
-              </p>
-            )}
+            {served && <Recap level={today.level} served={served} />}
 
             {tip && done && (
               <p className="tip">
@@ -387,17 +475,6 @@ const ResultCard = ({
               </p>
             )}
 
-            <div className="stats">
-              <span className="stats__tries">
-                <TryPips used={result.tries} max={result.maxTries} />
-                {showLast ? `This try ${result.last.toFixed(1)} · best kept` : left > 0 ? `${left} ${left === 1 ? 'try' : 'tries'} left` : 'Final for today'}
-              </span>
-              {result.streak > 0 && (
-                <span className="streak">
-                  <FlameIcon /> {result.streak}-day streak
-                </span>
-              )}
-            </div>
           </>
         )}
 
@@ -457,6 +534,9 @@ const ResultCard = ({
         {left > 0 && (
           <button className="btn btn--serve btn--grow btn--pulse-soft" onClick={onRetry}>
             <RetryIcon /> Try again
+            <span className="btn__note">
+              <TryPips used={result.tries} max={result.maxTries} />
+            </span>
           </button>
         )}
         {loggedIn && result.saved ? (
@@ -478,14 +558,55 @@ const ResultCard = ({
         )}
       </div>
 
-      <p className="next">
-        {countdown ? `Next cake in ${countdown}` : 'A fresh cake is out now!'} · {FOODS[today.tomorrow.food].name}
-        <span className="next__faces">
-          {today.tomorrow.guests.map((g) => (
-            <Face key={g} id={g} size={20} />
+      {vote && shares && countdown ? (
+        <div className="next next--vote">
+          <span>
+            <b>First pick tomorrow?</b>
+            <br />
+            {FOODS[today.tomorrow.food].name} in {countdown}
+          </span>
+          {vote.options.map((g, i) => (
+            <button
+              key={g}
+              className={`votebtn ${vote.mine === g ? 'votebtn--mine' : ''}`}
+              onClick={() => void doVote(g)}
+              disabled={vote.mine !== null}
+              aria-label={`Vote for ${GUESTS[g].name} to pick first tomorrow`}
+            >
+              <Face id={g} size={24} />
+              {vote.mine ? `${shares[i]}%` : GUESTS[g].name}
+            </button>
           ))}
-        </span>
-      </p>
+        </div>
+      ) : (
+        <p className="next">
+          {countdown ? `Next cake in ${countdown}` : 'A fresh cake is out now!'} · {FOODS[today.tomorrow.food].name}
+          <span className="next__faces">
+            {today.tomorrow.guests.map((g) => (
+              <Face key={g} id={g} size={20} />
+            ))}
+          </span>
+        </p>
+      )}
+
+      {sheet === 'flair' && (
+        <div className="sheet" role="dialog" aria-label="Streak flair">
+          <p className="sheet__title">{flair === 'on' ? 'Your streak flair is on' : 'Show your streak as flair?'}</p>
+          <p className="sheet__body">
+            {flair === 'on'
+              ? `Others in r/${today.subreddit ?? 'this community'} see it next to your name.`
+              : `Others in r/${today.subreddit ?? 'this community'} would see “🔥 ${result.streak}-day slicer” by your name.`}
+          </p>
+          <div className="actions">
+            <button className="btn btn--cream btn--grow" disabled={busy} onClick={() => (flair === 'on' ? void doFlair(false) : setSheet('none'))}>
+              {flair === 'on' ? 'Turn it off' : 'No thanks'}
+            </button>
+            <button className="btn btn--serve btn--grow" disabled={busy} onClick={() => (flair === 'on' ? setSheet('none') : void doFlair(true))}>
+              {flair === 'on' ? 'Keep it' : 'Show it'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {sheet === 'comment' && (
         <div className="sheet" role="dialog" aria-label="Post a comment">
@@ -593,11 +714,11 @@ const Game = ({ today }: { today: TodayResponse }) => {
             setSpot(i);
             sfx.voice(i);
           },
-          700 + i * 1700
+          2000 + i * 1700
         )
       );
     }
-    introTimers.current.push(window.setTimeout(() => setSpot(null), 700 + (n + 1) * 1700));
+    introTimers.current.push(window.setTimeout(() => setSpot(null), 2000 + (n + 1) * 1700));
     return stopIntro;
   }, [already, level, stopIntro]);
 
@@ -789,12 +910,15 @@ const Game = ({ today }: { today: TodayResponse }) => {
     setView('pieces');
     setSeats(new Map());
     setTalk(false);
+    const lastCuts = gameRef.current.cuts;
     viewRef.current?.gather();
     sfx.whoosh();
     later(380, () => {
       const fresh = newGame(level);
       commit(fresh);
       viewRef.current?.fresh(fresh);
+      // The cut you just made stays as faint dotted lines, so you can see what to change.
+      viewRef.current?.setGhost(lastCuts);
       setServed(null);
       setPicked(0);
       setShown(null);
@@ -918,6 +1042,7 @@ const Game = ({ today }: { today: TodayResponse }) => {
               <div className="seat__pop">
                 {talk && phase !== 'play' && <span className="bubble">{reasonFor(pieceId, seat)}</span>}
                 {seat === 'you' ? <YouFace size={40} /> : <Face id={seat} size={40} mood={phase === 'play' ? 'idle' : 'eating'} />}
+                {seat === 'you' && phase === 'play' && preview && <span className="seat__tag">{sizeTag(preview.score)}</span>}
                 {served && phase !== 'play' && (
                   <span className="seat__pct">{((served.pieces.find((p) => p.id === pieceId)?.share ?? 0) * 100).toFixed(1)}%</span>
                 )}

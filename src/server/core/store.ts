@@ -1,5 +1,5 @@
 import { redis } from '@devvit/web/server';
-import { HIST_BUCKETS, histBucket, type DayStats, type PlayerRow } from '../../shared/api';
+import { HIST_BUCKETS, histBucket, type DayStats, type FlairPref, type MyStats, type PlayerRow } from '../../shared/api';
 import { addDays, startOfDay, type DateKey } from '../../shared/dates';
 import { lockAttempts, recordAttempt, type Attempts } from '../../shared/attempts';
 import type { Cut } from '../../shared/game';
@@ -10,7 +10,7 @@ import type { Cut } from '../../shared/game';
  *   ls:{date}:res    hash   userId → PlayRecord JSON   (best try, tries used, locked; transactional)
  *   ls:{date}:lb     zset   userId → rank score        (score first, earlier play wins ties)
  *   ls:{date}:hist   hash   bucket → count
- *   ls:user:{userId} hash   streak, best, last
+ *   ls:user:{userId} hash   streak, best, last, played, sum10, top10, flair (opt-in)
  *   ls:posts         hash   date → postId             (daily post de-duplication)
  */
 export const TTL = 60 * 60 * 24 * 30;
@@ -65,7 +65,7 @@ export const getPlay = async (date: DateKey, userId: string): Promise<PlayRecord
 };
 
 export type SaveOutcome =
-  | { kind: 'ok'; record: PlayRecord; improved: boolean; repeat?: true }
+  | { kind: 'ok'; record: PlayRecord; improved: boolean; previous: number | null; repeat?: true }
   | { kind: 'locked'; record: PlayRecord };
 
 /**
@@ -86,7 +86,7 @@ export const saveAttempt = async (
     // The same serve sent again (its first reply was lost): already counted.
     if (prev && serveId && prev.x === serveId) {
       await txn.unwatch();
-      return { kind: 'ok', record: prev, improved: false, repeat: true };
+      return { kind: 'ok', record: prev, improved: false, previous: prev.s, repeat: true };
     }
     const outcome = recordAttempt(prev ? toAttempts(prev) : null, score, cuts, Date.now());
     if (outcome.kind === 'locked' && prev) {
@@ -119,7 +119,7 @@ export const saveAttempt = async (
       await redis.hIncrBy(histKey(date), String(histBucket(record.s)), 1);
     }
     for (const key of [resKey(date), lbKey(date), histKey(date)]) await redis.expire(key, TTL);
-    return { kind: 'ok', record, improved: outcome.improved };
+    return { kind: 'ok', record, improved: outcome.improved, previous: outcome.previousBest };
   }
   throw new Error('Too many simultaneous serves, try again.');
 };
@@ -158,6 +158,12 @@ export const standing = async (date: DateKey, userId: string): Promise<Standing>
     rank: total - below,
     percentile: total > 1 ? (below / (total - 1)) * 100 : 100,
   };
+};
+
+/** Just the score histogram for a day (cheap: one read). */
+export const dayHistogram = async (date: DateKey): Promise<number[]> => {
+  const raw = await redis.hGetAll(histKey(date));
+  return Array.from({ length: HIST_BUCKETS }, (_, i) => Math.max(0, Number(raw[String(i)] ?? 0)));
 };
 
 export const playerCount = async (date: DateKey): Promise<number> => redis.zCard(lbKey(date));
@@ -226,3 +232,41 @@ export const bumpStreak = async (userId: string, today: DateKey): Promise<Streak
 };
 
 export const STREAK_FLAIRS = [3, 7, 14, 30, 60, 100];
+
+/**
+ * Keeps a player's all-time numbers up to date after a try that improved their day:
+ * days played, the sum of daily bests (for the average) and the best score ever.
+ */
+export const bumpStats = async (userId: string, previousBest: number | null, best: number): Promise<void> => {
+  const key = userKey(userId);
+  if (previousBest === null) await redis.hIncrBy(key, 'played', 1);
+  await redis.hIncrBy(key, 'sum10', Math.round((best - (previousBest ?? 0)) * 10));
+  const top = Number((await redis.hGet(key, 'top10')) ?? 0);
+  if (Math.round(best * 10) > top) await redis.hSet(key, { top10: String(Math.round(best * 10)) });
+  await redis.expire(key, TTL);
+};
+
+export const getMyStats = async (userId: string, today: DateKey): Promise<MyStats> => {
+  const raw = await redis.hGetAll(userKey(userId));
+  const played = Number(raw.played ?? 0);
+  const last = raw.last ?? null;
+  const alive = last === today || last === addDays(today, -1);
+  return {
+    played,
+    average: played > 0 ? Math.round(Number(raw.sum10 ?? 0) / played) / 10 : 0,
+    best: Number(raw.top10 ?? 0) / 10,
+    streak: alive ? Number(raw.streak ?? 0) : 0,
+    bestStreak: Number(raw.best ?? 0),
+  };
+};
+
+/** Streak flair is opt-in (Devvit Rules: get consent before changing anything on an account). */
+export const getFlairPref = async (userId: string): Promise<FlairPref> => {
+  const raw = await redis.hGet(userKey(userId), 'flair');
+  return raw === 'on' || raw === 'off' ? raw : 'unset';
+};
+
+export const setFlairPref = async (userId: string, pref: 'on' | 'off'): Promise<void> => {
+  await redis.hSet(userKey(userId), { flair: pref });
+  await redis.expire(userKey(userId), TTL);
+};

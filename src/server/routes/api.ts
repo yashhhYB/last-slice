@@ -2,27 +2,36 @@ import { Hono } from 'hono';
 import { telemetry } from '@devvit/analytics/server/reddit';
 import { context, reddit } from '@devvit/web/server';
 import {
-  resultCommentText,
+  tableMeter,
   type CommentResponse,
   type ErrorResponse,
+  type FlairResponse,
   type ResultResponse,
   type ServeRequest,
   type SubscribeResponse,
   type TodayResponse,
+  type VoteResponse,
+  type VoteState,
 } from '../../shared/api';
 import { MAX_TRIES } from '../../shared/attempts';
 import { addDays, isDateKey, nextDayStart, todayKey, type DateKey } from '../../shared/dates';
 import { isValidCutList, scoreCuts } from '../../shared/game';
-import { FOODS } from '../../shared/level';
-import { generateLevel } from '../../shared/menu';
-import { getDay } from '../core/days';
+import { FOODS, GUESTS, type GuestId } from '../../shared/level';
+import { shareLine } from '../../shared/share';
+import { voteOptions } from '../../shared/vote';
+import { baseDay, castVote, getDay, myVote, readVotes } from '../core/days';
 import { ensureSticky } from '../core/post';
 import {
+  bumpStats,
   bumpStreak,
   crowdCuts,
+  dayHistogram,
   dayStats,
+  getFlairPref,
+  getMyStats,
   getPlay,
   getStreak,
+  setFlairPref,
   lockPlay,
   markCommented,
   playerCount,
@@ -34,17 +43,33 @@ import {
 
 export const api = new Hono();
 
-const GUEST_EMOJI: Record<string, string> = {
-  bo: '😋',
-  dot: '🤏',
-  gran: '👵',
-  kiki: '🍒',
-  nell: '🥜',
-  nate: '🙅',
-  pep: '🍕',
-  ollie: '🫒',
-  sid: '🍉',
-  sam: '🐭',
+/** Tomorrow's "who picks first?" vote, as this player sees it. */
+const voteState = async (userId: string | undefined): Promise<VoteState | null> => {
+  const date = addDays(todayKey(), 1);
+  const options = voteOptions((await baseDay(date)).level);
+  if (!options) return null;
+  const counts = await readVotes(date);
+  return {
+    options,
+    counts: [counts[options[0]] ?? 0, counts[options[1]] ?? 0],
+    mine: userId ? await myVote(date, userId) : null,
+  };
+};
+
+/** Puts the streak on the player's flair. Only ever called for players who opted in. */
+const showStreakFlair = async (username: string, streak: number): Promise<void> => {
+  if (!context.subredditName) return;
+  try {
+    await reddit.setUserFlair({
+      subredditName: context.subredditName,
+      username,
+      text: `🔥 ${streak}-day slicer`,
+      backgroundColor: '#ffd35a',
+      textColor: 'dark',
+    });
+  } catch (error) {
+    console.warn('flair failed', error);
+  }
 };
 
 /** The day this post is for. Posts carry their date; anything else (or a future date) means today. */
@@ -94,10 +119,10 @@ const buildResult = async (
 api.get('/today', async (c) => {
   const date = postDate();
   const today = todayKey();
-  const { level } = await getDay(date);
+  const { level, votedFirst } = await getDay(date);
   const { userId, username } = context;
   const rec = userId ? await getPlay(date, userId) : null;
-  const tomorrow = generateLevel(addDays(today, 1));
+  const tomorrow = (await baseDay(addDays(today, 1))).level;
   const body: TodayResponse = {
     type: 'today',
     level,
@@ -107,8 +132,13 @@ api.get('/today', async (c) => {
     streak: userId ? (await getStreak(userId, today)).streak : 0,
     players: await playerCount(date),
     played: rec && userId ? await buildResult(date, userId, rec, { saved: true }) : null,
-    tomorrow: { food: tomorrow.food, guests: tomorrow.guests.map((g) => g.id) },
+    tomorrow: { food: tomorrow.food, guests: tomorrow.guests.map((g) => g.id), vote: date === today ? await voteState(userId) : null },
     subreddit: context.subredditName ?? null,
+    me: userId ? await getMyStats(userId, today) : null,
+    flair: userId ? await getFlairPref(userId) : 'unset',
+    histogram: await dayHistogram(date),
+    bonus: tableMeter(await dayHistogram(addDays(date, -1))).reached,
+    votedFirst: votedFirst ? GUESTS[votedFirst].name : null,
   };
   return c.json(body);
 });
@@ -150,20 +180,13 @@ api.post('/serve', async (c) => {
   // A resend of a serve that was already counted: just answer again.
   if (saved.repeat) return c.json(await buildResult(date, userId, saved.record, { saved: true, last: result.score }));
 
+  if (saved.improved) await bumpStats(userId, saved.previous, saved.record.s);
+
   if (date === todayKey()) {
     const streak = await bumpStreak(userId, date);
-    if (saved.record.k === 1 && STREAK_FLAIRS.includes(streak.streak) && username && context.subredditName) {
-      try {
-        await reddit.setUserFlair({
-          subredditName: context.subredditName,
-          username,
-          text: `🔥 ${streak.streak}-day slicer`,
-          backgroundColor: '#ffd35a',
-          textColor: 'dark',
-        });
-      } catch (error) {
-        console.warn('flair failed', error);
-      }
+    // Flair is opt-in: it is only touched for players who asked for it.
+    if (saved.record.k === 1 && STREAK_FLAIRS.includes(streak.streak) && username && (await getFlairPref(userId)) === 'on') {
+      await showStreakFlair(username, streak.streak);
     }
   }
 
@@ -197,16 +220,18 @@ api.post('/comment', async (c) => {
   const rec = await getPlay(date, userId);
   if (!rec) return c.json<CommentResponse>({ type: 'comment', ok: false, message: 'Play first!' }, 400);
   if (rec.m === 1) return c.json<CommentResponse>({ type: 'comment', ok: true, message: 'Already shared.' });
-  const { level } = await getDay(date);
-  const place = await standing(date, userId);
+  const { level, chef } = await getDay(date);
   const streak = await getStreak(userId, todayKey());
-  const text = resultCommentText({
+  const text = shareLine({
     dayNumber: level.dayNumber,
+    food: level.food,
     foodName: FOODS[level.food].name,
     score: rec.s,
-    percentile: place.percentile,
+    knives: rec.c.length,
+    tries: rec.k ?? 1,
+    maxTries: MAX_TRIES,
     streak: streak.streak,
-    guestEmoji: level.guests.map((g) => GUEST_EMOJI[g.id] ?? '🙂').join(''),
+    chefScore: chef.chef,
   });
   try {
     // Devvit Rules: score shares are submitted as the user, as replies to the app's pinned comment.
@@ -240,4 +265,40 @@ api.post('/subscribe', async (c) => {
     console.error('subscribe failed', error);
     return c.json<SubscribeResponse>({ type: 'subscribe', ok: false }, 500);
   }
+});
+
+/** "Who picks first tomorrow?" One vote per player per day; the winner is seated at midnight UTC. */
+api.post('/vote', async (c) => {
+  const { userId } = context;
+  if (!userId) return c.json<VoteResponse>({ type: 'vote', ok: false, vote: null }, 401);
+  let guest: unknown;
+  try {
+    guest = (await c.req.json<{ guest?: unknown }>()).guest;
+  } catch {
+    guest = undefined;
+  }
+  const state = await voteState(userId);
+  if (!state || typeof guest !== 'string' || !state.options.includes(guest as GuestId)) {
+    return c.json<VoteResponse>({ type: 'vote', ok: false, vote: state }, 400);
+  }
+  await castVote(addDays(todayKey(), 1), userId, guest as GuestId);
+  return c.json<VoteResponse>({ type: 'vote', ok: true, vote: await voteState(userId) });
+});
+
+/** Opt in to (or out of) showing the streak as user flair. Opting in shows it straight away. */
+api.post('/flair', async (c) => {
+  const { userId, username } = context;
+  if (!userId || !username) return c.json<FlairResponse>({ type: 'flair', ok: false, flair: 'unset' }, 401);
+  let on = false;
+  try {
+    on = (await c.req.json<{ on?: unknown }>()).on === true;
+  } catch {
+    on = false;
+  }
+  await setFlairPref(userId, on ? 'on' : 'off');
+  if (on) {
+    const streak = await getStreak(userId, todayKey());
+    if (streak.streak > 0) await showStreakFlair(username, streak.streak);
+  }
+  return c.json<FlairResponse>({ type: 'flair', ok: true, flair: on ? 'on' : 'off' });
 });

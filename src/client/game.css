@@ -1415,3 +1415,265 @@ body {
   width: 26px;
   height: 26px;
 }
+
+/* ───────────── recap, vote, flair, size tag, tap targets ───────────── */
+
+/* Who took what: one chip per plate, in picking order, yours last. */
+.recap {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.recap li {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 3px 2px 4px;
+  font-size: 13px;
+  line-height: 1.05;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 10px 9px 11px 8px;
+  animation: slide-in 0.3s ease-out both;
+}
+
+.recap li:nth-child(2) {
+  animation-delay: 0.06s;
+}
+.recap li:nth-child(3) {
+  animation-delay: 0.12s;
+}
+.recap li:nth-child(4) {
+  animation-delay: 0.18s;
+}
+.recap li:nth-child(5) {
+  animation-delay: 0.24s;
+}
+
+.recap b {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: 15px;
+}
+
+.recap__why {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #5a3a22;
+}
+
+.recap__you {
+  background: var(--butter) !important;
+}
+
+.recap--5 li {
+  font-size: 11.5px;
+}
+
+.gap {
+  white-space: nowrap;
+}
+
+/* The streak chip is a button: it opens the (opt-in) flair choice. */
+.streak--btn {
+  font: inherit;
+  font-family: var(--display);
+  font-size: 15px;
+  color: var(--ink);
+  min-height: 30px;
+  padding: 2px 8px 3px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.streak--ask {
+  animation: pulse-soft 1.4s ease-in-out infinite;
+  background: var(--butter);
+}
+
+/* Tomorrow: who picks first? */
+.next--vote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.05;
+  color: #5a3a22;
+  white-space: normal;
+}
+
+.next--vote > span {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.votebtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 40px;
+  padding: 2px 8px 2px 4px;
+  font-family: var(--display);
+  font-size: 14px;
+  color: var(--ink);
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 12px 10px 13px 9px;
+  box-shadow: 0 3px 0 var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.votebtn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.votebtn:disabled {
+  box-shadow: none;
+  cursor: default;
+}
+
+.votebtn--mine {
+  background: var(--butter);
+}
+
+/* A rough read of the piece that would be yours, before serving. */
+.seat__tag {
+  margin-top: -2px;
+  padding: 1px 6px 2px;
+  font-family: var(--display);
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--butter);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+}
+
+/* Tap targets: 44px wherever a finger lands. */
+.btn--small {
+  width: 44px;
+  height: 44px;
+}
+
+.tab {
+  min-height: 40px;
+}
+
+.card__body {
+  height: 190px;
+}
+
+@media (max-height: 600px) {
+  .card__body {
+    height: 150px;
+  }
+  .recap .face {
+    display: none;
+  }
+}
+
+/* Compact "Your cut" tab: streak chip beside the score, tries on the retry button. */
+.score .streak {
+  margin-left: auto;
+  align-self: flex-start;
+  font-family: var(--display);
+  font-size: 16px;
+}
+
+.streak--chip {
+  padding: 2px 7px 3px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+}
+
+.score .streak--btn {
+  min-width: 44px;
+  min-height: 36px;
+  justify-content: center;
+}
+
+.btn__note {
+  display: inline-flex;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.btn__note .trypip {
+  stroke: var(--cream);
+  width: 15px;
+  height: 15px;
+}
+
+.btn__note .trypip--used {
+  fill: var(--cream);
+}
+
+.card__body {
+  height: 182px;
+}
+
+.votebtn {
+  min-height: 36px;
+}
+
+.tab {
+  min-height: 38px;
+}
+
+@media (max-height: 600px) {
+  .card__body {
+    height: 146px;
+  }
+}
+
+/* Fit: slimmer recap chips so the coach tip is never clipped. */
+.recap .face {
+  width: 20px;
+  height: 20px;
+}
+
+.recap li {
+  padding: 2px 2px 3px;
+}
+
+.card__body {
+  height: 188px;
+}
+
+.next--vote b {
+  font-family: var(--display);
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.card {
+  gap: 5px;
+  padding: 7px 10px 8px;
+}
+
+.actions .btn {
+  height: 44px;
+}
+
+@media (max-height: 600px) {
+  .card__body {
+    height: 146px;
+  }
+}

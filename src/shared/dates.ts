@@ -38,6 +38,10 @@ export const formatDay = (key: DateKey, locale?: string): string =>
     timeZone: 'UTC',
   });
 
+/** "Nov 19": the short form, for tight spaces. */
+export const formatDayShort = (key: DateKey, locale?: string): string =>
+  new Date(startOfDay(key)).toLocaleDateString(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
 /** "5h 12m" / "12m" until a time. */
 export const formatCountdown = (ms: number): string => {
   const total = Math.max(0, Math.round(ms / 60_000));

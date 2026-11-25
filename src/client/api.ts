@@ -4,10 +4,15 @@ import {
   histBucket,
   type CommentResponse,
   type ErrorResponse,
+  type FlairResponse,
   type ResultResponse,
   type SubscribeResponse,
   type TodayResponse,
+  type VoteResponse,
+  type VoteState,
 } from '../shared/api';
+import type { GuestId } from '../shared/level';
+import { voteOptions } from '../shared/vote';
 import { addDays, isDateKey, nextDayStart, todayKey } from '../shared/dates';
 import { scoreCuts, type Cut } from '../shared/game';
 import { generateLevel } from '../shared/menu';
@@ -35,9 +40,17 @@ const readLocal = (): ResultResponse | null => {
   return d ? localResultOf(d, d.attempts.best, false) : null;
 };
 
+/** Local preview: the vote lives in this tab only. */
+let localVote: VoteState | null = null;
+
 const localToday = (): TodayResponse => {
   const day = localDate();
   const tomorrow = generateLevel(addDays(day, 1));
+  const demo = new URLSearchParams(window.location.search).has('demo');
+  const options = voteOptions(tomorrow);
+  localVote ??= options ? { options, counts: demo ? [7, 4] : [0, 0], mine: null } : null;
+  const histogram = Array.from({ length: HIST_BUCKETS }, () => 0);
+  if (demo) for (const [bucket, n] of [[7, 1], [9, 2], [10, 4], [11, 3], [12, 2]] as const) histogram[bucket] = n;
   return {
     type: 'today',
     level: generateLevel(day),
@@ -47,8 +60,13 @@ const localToday = (): TodayResponse => {
     streak: 0,
     players: 0,
     played: new URLSearchParams(window.location.search).has('fresh') ? null : readLocal(),
-    tomorrow: { food: tomorrow.food, guests: tomorrow.guests.map((g) => g.id) },
+    tomorrow: { food: tomorrow.food, guests: tomorrow.guests.map((g) => g.id), vote: localVote },
     subreddit: null,
+    me: demo ? { played: 6, average: 104.2, best: 131.5, streak: 3, bestStreak: 5 } : null,
+    flair: 'unset',
+    histogram,
+    bonus: demo,
+    votedFirst: null,
   };
 };
 
@@ -263,6 +281,33 @@ export const postSubscribe = async (): Promise<SubscribeResponse> => {
     return (await res.json()) as SubscribeResponse;
   } catch {
     return { type: 'subscribe', ok: false };
+  }
+};
+
+/** Votes for who picks first tomorrow. */
+export const postVote = async (guest: GuestId): Promise<VoteState | null> => {
+  if (offline) {
+    if (!localVote || localVote.mine) return localVote;
+    const i = localVote.options.indexOf(guest);
+    const counts: [number, number] = [localVote.counts[0] + (i === 0 ? 1 : 0), localVote.counts[1] + (i === 1 ? 1 : 0)];
+    localVote = { ...localVote, counts, mine: guest };
+    return localVote;
+  }
+  try {
+    const res = await fetch('/api/vote', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ guest }) });
+    return ((await res.json()) as VoteResponse).vote;
+  } catch {
+    return null;
+  }
+};
+
+/** Opts in to (or out of) showing the streak as user flair. */
+export const postFlair = async (on: boolean): Promise<FlairResponse> => {
+  try {
+    const res = await fetch('/api/flair', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ on }) });
+    return (await res.json()) as FlairResponse;
+  } catch {
+    return { type: 'flair', ok: false, flair: 'unset' };
   }
 };
 

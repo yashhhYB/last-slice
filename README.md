@@ -72,10 +72,19 @@ final for the day (you are warned first). Using all four tries unlocks it automa
   the chef's best, and the top 3 with snoovatars.
 * **Crowd view:** after you serve, see every player's cut lines stacked on the food (where most
   people cut glows red), next to your cut and the chef's cut.
-* **Streaks** for playing today's cake on consecutive days, with **streak flair** at 3, 7, 14, 30,
-  60 and 100 days.
-* **One-tap result comment:** submitted as you, only after you confirm a preview of the exact
-  text, and posted as a reply to the app's pinned comment so score shares stay in one thread
+* **Streaks** for playing today's cake on consecutive days. **Streak flair is opt-in:** tap your
+  streak on the result card and choose "Show it"; nothing is put on your account unless you say so.
+* **"Who picks first tomorrow?"** After playing, vote between tomorrow's first two guests. At
+  midnight UTC the winner moves to the front of the queue, which changes the puzzle. The solver
+  re-checks the re-ordered day; if it could not be cut fairly the menu's own order is kept.
+* **The Fair Table:** a community meter on the start screen showing how much of today's table ate
+  a fair share or better. Reach 75% together and the next day's start screen gets a cherry on top
+  (cosmetic only), announced in the podium comment.
+* **Your numbers** on the start screen: days played, average and best.
+* **A question a day** in the app's pinned comment, to start the thread.
+* **One-tap result comment:** a compact, spoiler-free line such as
+  `Last Slice #15 🍕 Pizza · 112.4 ★ · 🔪🔪 · try 2/4 · 🔥7`, submitted as you, only after you
+  confirm a preview of the exact text, and posted as a reply to the app's pinned comment so score shares stay in one thread
   (spoiler-free: no cut positions). Until Reddit has reviewed the app, Reddit itself posts these
   from the app's account; the confirm sheet says so and the text names you.
 * **Join r/…** button on the result card. Neither sharing nor joining is ever required to play.
@@ -126,9 +135,9 @@ Last Slice needs no configuration.
    the day's guests, and comments yesterday's final podium on yesterday's post.
 3. **Post manually** if you ever need to: subreddit menu → *Post today's Last Slice*. It never
    posts the same day twice; if today's post exists it simply opens it.
-4. **Streak flair** (optional): the app sets a "🔥 7-day slicer" style user flair at 3, 7, 14, 30,
-   60 and 100 days. This needs user flair to be enabled in your community; if it is not, the game
-   works the same without it.
+4. **Streak flair** (optional, and opt-in for each player): players who choose it get a
+   "🔥 7-day slicer" style user flair. This needs user flair to be enabled in your community; if it
+   is not, the game works the same without it.
 
 Older posts keep working as an archive, each ranked on its own day.
 
@@ -139,12 +148,23 @@ no external services, no ads, no payments):
 
 * your best score for a day, the knife strokes of that cut, and how many tries you used;
 * your username and avatar picture, to show you on the leaderboard;
-* your current and best streak.
+* your current and best streak, days played and average score;
+* your vote for tomorrow's first picker, and whether you chose to show streak flair.
 
 All of it is deleted automatically 30 days after it was last updated. The app never posts,
 comments or subscribes for you unless you tap the button for it and confirm.
 
 Questions or problems: message u/Own_Telephone7128 or post in the game's subreddit.
+
+## Credits and licences
+
+* Fonts: **Lilita One** and **Patrick Hand** (SIL Open Font License 1.1), bundled via Fontsource.
+* **polygon-clipping** (MIT) for cutting shapes; **React** (MIT); **Hono** (MIT).
+* All artwork is drawn in code for this game and all sounds are synthesized; there are no
+  third-party images, icons or audio files.
+* Accessibility: text contrast checked against the cream and gingham backgrounds, toppings differ
+  by shape as well as colour, tap targets are 36–44 px or larger, keyboard focus is visible, and
+  screen shake and flying crumbs are reduced when the device asks for reduced motion.
 
 ## Development
 

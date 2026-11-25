@@ -1,6 +1,7 @@
 import { context, reddit, redis } from '@devvit/web/server';
 import { addDays, dayNumber, formatDay, todayKey, type DateKey } from '../../shared/dates';
-import { FOODS, type Level, type Taste } from '../../shared/level';
+import { tableMeter, TABLE_GOAL } from '../../shared/api';
+import { FOODS, GUESTS, type Level, type Taste } from '../../shared/level';
 import { getDay } from './days';
 import { dayStats, POSTS_KEY } from './store';
 
@@ -46,13 +47,36 @@ const fallbackText = (level: Level): string =>
     'Open this post in the Reddit app or on new Reddit to play.',
   ].join('\n\n');
 
+/** A friendly question a day, to give the thread something to talk about besides scores. */
+export const QUESTIONS: readonly string[] = [
+  'Who is the worst guest to share a cake with, and why is it Bo?',
+  'Be honest: do you cut the first slice for yourself?',
+  'Corner piece, edge piece or middle piece?',
+  'What food starts the most arguments at your table?',
+  'Is it ever fair to take the biggest slice?',
+  'Pizza: triangles or squares?',
+  'Who gets the last slice in your house?',
+  'Crust: best part or leave it on the plate?',
+  'What is the hardest food to share fairly?',
+  'Would you rather cut, or choose?',
+  'Which guest would you actually invite to dinner?',
+  'What is your trick for cutting things evenly?',
+  'Pineapple on pizza: does Pep approve?',
+  'One knife, six hungry friends, one cake. What do you do?',
+];
+
+export const questionFor = (dayNumber: number): string =>
+  QUESTIONS[((dayNumber % QUESTIONS.length) + QUESTIONS.length) % QUESTIONS.length] ?? QUESTIONS[0] ?? '';
+
 /** The app's pinned first comment: who is at the table, and an invitation to talk. */
-const welcomeText = (level: Level): string =>
+const welcomeText = (level: Level, votedFirst: string | null): string =>
   [
     `🍽 **At the table today** (they pick in this order, you get what is left):`,
     tableText(level),
+    ...(votedFirst ? [`🗳 The table voted: **${votedFirst}** picks first today.`] : []),
     `${level.maxCuts} straight cuts, ${level.guests.length + 1} plates, 4 tries. 100 is a fair share; the chef found a way to beat it.`,
-    'How did you read the guests? Share your score below, but keep your cut lines a secret until tomorrow.',
+    `**Today's question:** ${questionFor(level.dayNumber)}`,
+    'Score shares go in the replies here. Keep your cut lines a secret until tomorrow.',
   ].join('\n\n');
 
 const STICKY_KEY = 'ls:sticky';
@@ -66,8 +90,9 @@ export const ensureSticky = async (date: DateKey, postId: `t3_${string}`): Promi
   try {
     const known = await redis.hGet(STICKY_KEY, date);
     if (known?.startsWith('t1_')) return known as `t1_${string}`;
-    const { level } = await getDay(date);
-    const comment = await reddit.submitComment({ id: postId, text: welcomeText(level), runAs: 'APP' });
+    const { level, votedFirst } = await getDay(date);
+    const text = welcomeText(level, votedFirst ? GUESTS[votedFirst].name : null);
+    const comment = await reddit.submitComment({ id: postId, text, runAs: 'APP' });
     await redis.hSet(STICKY_KEY, { [date]: comment.id });
     await comment.distinguish(true);
     return comment.id;
@@ -130,11 +155,15 @@ export const postPodium = async (date: DateKey): Promise<void> => {
   const medals = ['🥇', '🥈', '🥉'];
   const lines = stats.top.map((p, i) => `${medals[i] ?? ''} u/${p.name} — **${p.score.toFixed(1)}**`);
   const { chef } = await getDay(date);
+  const table = tableMeter(stats.histogram);
   const text = [
     `🍰 **Final plates for Last Slice #${dayNumber(date)}**`,
     lines.join('  \n'),
     `${stats.players} ${stats.players === 1 ? 'cutter' : 'cutters'} · median ${stats.median?.toFixed(1) ?? '–'} · chef's best ${chef.chef.toFixed(1)}`,
-    `Tomorrow's cake is up. Can you beat the chef?`,
+    table.reached
+      ? `🍒 **Fair Table reached:** ${table.percent}% of the table ate a fair share or better (goal ${Math.round(TABLE_GOAL * 100)}%). Today's cake comes with a cherry on top.`
+      : `Fair Table: ${table.percent}% ate a fair share or better (goal ${Math.round(TABLE_GOAL * 100)}%). So close. Try again today!`,
+    `Today's cake is up. Can you beat the chef?`,
   ].join('\n\n');
   try {
     await reddit.submitComment({ id: postId as `t3_${string}`, text, runAs: 'APP' });

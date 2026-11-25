@@ -57,10 +57,16 @@ different answers with different guests.
 
 ### Built for Reddit
 
+- **The community shapes tomorrow:** after playing, everyone votes on who picks first tomorrow.
+  The winner moves to the front of the queue, which changes the puzzle (the solver re-checks it).
+- **The Fair Table:** a shared daily goal. If 75% of the table eats a fair share or better, the
+  next day opens with a cherry on top, announced in the podium comment.
 - Leaderboard with snoovatars, percentile and a score skyline marking fair, the chef and you.
 - Crowd view: everyone's cut lines stacked on the food, so you can see how the community cut it.
-- One-tap score share, submitted as the player as a reply to the app's pinned comment, after a
-  preview of the exact text. A Join button. Neither is ever required to play.
+- One-tap, spoiler-free score share (`Last Slice #15 🍕 Pizza · 112.4 ★ · 🔪🔪 · try 2/4 · 🔥7`),
+  submitted as the player as a reply to the app's pinned comment, after a preview of the exact
+  text. A Join button. Opt-in streak flair. None of them is ever required to play.
+- A question a day in the pinned comment to get the thread talking.
 - When a day ends the app comments the final podium on that day's post.
 - Devvit Journeys: App.Ready, Journey.Start on the first committed cut, Progress per cut,
   Interactions, and Journey.End sent from the server once the score is verified.
@@ -72,7 +78,7 @@ different answers with different guests.
 
 Devvit Web with React and a Hono server. All art is drawn in code on a canvas in one hand-inked
 style; sounds are synthesized; there are no image or audio files. Game rules are pure functions
-shared by client and server, covered by 40 unit tests. Cutting uses the polygon-clipping library
+shared by client and server, covered by 49 unit tests. Cutting uses the polygon-clipping library
 and handles concave shapes such as bitten food.
 
 ### How to try it
