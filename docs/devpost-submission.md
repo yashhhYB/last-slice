@@ -13,7 +13,7 @@ Everything for the Devpost form, in the order the form asks for it. Copy each bl
 | Detailed `README.md` in the root describing the game and how to play | Done |
 | Demo post: link to the test subreddit and a post running the game | `https://www.reddit.com/r/fair_slice1_dev4/` and the newest post |
 | Subreddit is public, **or** `devvit-dev-bot` is installed | **You do this**: see "Subreddit page" at the end |
-| Optional: public code repository | Not set up. The code is only on this computer |
+| Optional: public code repository | `https://github.com/yashhhYB/last-slice` |
 | Optional: developer satisfaction survey (Most Valuable Feedback prize) | **You do this** if you want to be considered |
 | Only materials you own or are licensed to use | Done: all art, sound and music are original; fonts and libraries are open source |
 
@@ -143,6 +143,7 @@ Add each as its own link. Replace the post link with the newest post on the day 
 https://www.reddit.com/r/fair_slice1_dev4/
 https://www.reddit.com/r/fair_slice1_dev4/comments/1y6kvp1/
 https://developers.reddit.com/apps/fair-slice1
+https://github.com/yashhhYB/last-slice
 ```
 
 ## Image gallery
