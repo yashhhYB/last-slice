@@ -2,6 +2,21 @@
 
 Everything for the Devpost form, in the order the form asks for it. Copy each block as is.
 
+## Checklist against the official submission requirements
+
+| Requirement | Status |
+| --- | --- |
+| Project built on Reddit's Developer Platform | Done: Devvit Web app `fair-slice1`, uploaded, **not published** (as the rules ask) |
+| Text description of features and functionality | Done: "About the project" below |
+| Demo video, under one minute, public on YouTube / Vimeo / Facebook Video / Youku | Video is ready (50 s). **You upload it** and paste the link |
+| App listing link | `https://developers.reddit.com/apps/fair-slice1` |
+| Detailed `README.md` in the root describing the game and how to play | Done |
+| Demo post: link to the test subreddit and a post running the game | `https://www.reddit.com/r/fair_slice1_dev4/` and the newest post |
+| Subreddit is public, **or** `devvit-dev-bot` is installed | **You do this**: see "Subreddit page" at the end |
+| Optional: public code repository | Not set up. The code is only on this computer |
+| Optional: developer satisfaction survey (Most Valuable Feedback prize) | **You do this** if you want to be considered |
+| Only materials you own or are licensed to use | Done: all art, sound and music are original; fonts and libraries are open source |
+
 ---
 
 ## Project name
@@ -144,8 +159,42 @@ Single phone screenshots, if you want more, are in `docs/media/screens/`.
 
 ## Video demo link
 
-Upload your trailer to YouTube (public or unlisted) and paste the link. Keep it under one minute:
-judges are not required to watch beyond that.
+The trailer is `LastSlice_Trailer_v3_voiceover.mp4` in the project root: 50 seconds, 1920 × 1080,
+30 fps, 45 MB. That is inside the one-minute limit.
+
+Upload it to YouTube and paste the link into "Video demo link". The rules say the video must be
+**publicly visible**, so set Visibility to **Public** (not Private, and safer than Unlisted).
+
+| YouTube field | What to enter |
+| --- | --- |
+| Title | `Last Slice: a daily cake-cutting puzzle for Reddit` |
+| Visibility | **Public** |
+| Audience | "No, it's not made for kids" |
+| Category | Gaming |
+| Thumbnail | `docs/media/thumbnail.png` |
+| Subtitles | Add → Upload file → "With timing" → `LastSlice_Trailer_voiceover.srt` (English) |
+
+Description:
+
+```
+You cut the cake. The guests pick first. You get the last slice.
+
+Last Slice is a one-minute daily puzzle that runs inside a Reddit post. Every day there is one hand-drawn food and a table of guests, each with one taste. Cut one piece per plate, the guests pick in order, and you eat what is left. Equal pieces score 100. Reading the guests beats it.
+
+- A new table every day, the same for everyone
+- Four tries a day, best one counts
+- Leaderboard, everyone's cut lines, and a vote on who picks first tomorrow
+- Every puzzle is checked by a solver before it is served
+
+Play it: https://www.reddit.com/r/fair_slice1_dev4/
+App page: https://developers.reddit.com/apps/fair-slice1
+
+Built with Devvit Web for Reddit's Game of the Day Hackathon. Everything on screen is real gameplay. The art is drawn in code, the music and sound effects are original, and the voiceover is computer-generated.
+```
+
+Rights: the footage is the game itself, the music and sound effects were synthesized for this
+trailer, and the voiceover was generated with the Kokoro speech model (Apache 2.0 licence). Nothing
+in the video belongs to a third party.
 
 ---
 
@@ -169,7 +218,7 @@ Set these in **Mod Tools → Settings** for the demo subreddit.
 
 | Setting | Value |
 | --- | --- |
-| Community type | **Public** (required by the hackathon) |
+| Community type | **Public**. If you would rather keep it restricted or private, install `https://developers.reddit.com/apps/devvit-dev-bot` on the subreddit so Reddit admins can join automatically. Doing both is fine. |
 | Display name | `Last Slice` |
 | Description | `A daily puzzle about sharing fairly. You cut the cake, the guests pick first, and you get the last slice. New table every day at 00:00 UTC.` |
 | Community icon | `docs/media/subreddit-icon.png` |

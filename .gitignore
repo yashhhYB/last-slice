@@ -2,3 +2,13 @@ node_modules
 .DS_Store
 dist
 .env
+.env.*
+*.log
+
+# Working files that stay on this computer: planning notes, trailer sources and large videos
+Last Slice_*.md
+docs/enhancement-plan.md
+_trailer/
+LastSlice_Trailer*
+docs/LastSlice_app_post.mp4
+*.tgz

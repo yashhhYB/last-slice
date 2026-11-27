@@ -2,6 +2,12 @@
   "private": true,
   "name": "fair-slice1",
   "version": "0.0.0",
+  "description": "Last Slice: a daily food-cutting puzzle for Reddit. You cut, the guests pick first, you get the last slice.",
+  "homepage": "https://www.reddit.com/r/fair_slice1_dev4/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yashhhYB/last-slice.git"
+  },
   "type": "module",
   "scripts": {
     "build": "vite build",

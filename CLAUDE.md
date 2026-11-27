@@ -89,4 +89,4 @@ comment, subscribe prompt, streak flair, daily auto-post, Devvit Journeys events
 6. ✅ Daily scheduled post with duplicate protection (+ podium comment).
 7. Polish only: art, sound, animation, loading speed, error states — after
    real-phone playtests. Also before Dec 8: demo subreddit (<200 members, public,
-   dr-admin-approve), ≤55 s video, screenshots, Devpost text.
+   or devvit-dev-bot installed per the official rules), ≤55 s video, screenshots, Devpost text.

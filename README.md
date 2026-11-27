@@ -1,12 +1,31 @@
-# Last Slice
+<h1 align="center">Last Slice</h1>
 
-**You cut the cake. The guests pick first. You get the last slice.**
+<p align="center">
+  <b>You cut the cake. The guests pick first. You get the last slice.</b><br />
+  A one-minute daily puzzle for Reddit about reading people and sharing fairly.
+</p>
 
-![Last Slice](docs/media/thumbnail.png)
+<p align="center">
+  <a href="https://www.reddit.com/r/fair_slice1_dev4/"><b>Play on Reddit</b></a> ·
+  <a href="https://developers.reddit.com/apps/fair-slice1">App page</a> ·
+  <a href="#how-to-play">How to play</a> ·
+  <a href="#screenshots">Screenshots</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/yashhhYB/last-slice/actions/workflows/ci.yml"><img src="https://github.com/yashhhYB/last-slice/actions/workflows/ci.yml/badge.svg" alt="Tests" /></a>
+  <img src="https://img.shields.io/badge/Reddit-Devvit%20Web-FF4500?logo=reddit&logoColor=white" alt="Built on Devvit Web" />
+  <img src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+</p>
+
+<p align="center">
+  <img src="docs/media/app-post/LastSlice_app_post_loop.gif" alt="Last Slice: a pizza being cut for two guests and you" width="820" />
+</p>
 
 Last Slice is a daily puzzle game for Reddit about sharing food fairly. It runs inside a Reddit
 post, takes about a minute to play, and gives everyone in the community the same new puzzle every
-day.
+day. It was built for Reddit's Game of the Day Hackathon (November 2026).
 
 | | |
 | --- | --- |
@@ -19,6 +38,7 @@ day.
 ## Contents
 
 - [The idea](#the-idea)
+- [Screenshots](#screenshots)
 - [How to play](#how-to-play)
 - [The guests](#the-guests)
 - [Scoring and tries](#scoring-and-tries)
@@ -44,6 +64,32 @@ your last slice is bigger than fair.
 
 It is the old "I cut, you choose" rule for sharing fairly, turned into a puzzle about reading
 people. It is not a steady-hand test of cutting shapes in half.
+
+## Screenshots
+
+**Read the guests, then cut.** Each guest shows one taste and they pick in order.
+
+![Guests introduce their tastes, a swipe cuts the pizza, and a preview shows who would pick which piece](docs/media/gallery-1-how-it-works.png)
+
+**See exactly why you scored.** Who took what, one tip for your next try, and the chef's best cut.
+
+![The guests take their pieces, the result card with score and coach tip, and the chef's cut](docs/media/gallery-2-result.png)
+
+**One table for the whole community.** A daily leaderboard, everyone's cut lines, a shared goal and
+a vote for tomorrow. (Player names in this image are sample data from the local preview.)
+
+![Start screen with the Fair Table meter, the crowd view with everyone's cut lines, and the vote for tomorrow](docs/media/gallery-3-community.png)
+
+**A fresh, fair puzzle every day.** Six foods, all drawn in code.
+
+![The six foods: cherry pie, pizza, watermelon, revani, chocolate bar and cheese](docs/media/gallery-4-daily-menu.png)
+
+<p align="center">
+  <img src="docs/media/screens/p-start.png" alt="Start screen" width="195" />
+  <img src="docs/media/screens/p-cut.png" alt="Cutting the pizza" width="195" />
+  <img src="docs/media/screens/p-preview.png" alt="Preview of who picks what" width="195" />
+  <img src="docs/media/screens/p-result.png" alt="Result card" width="195" />
+</p>
 
 ## How to play
 
@@ -179,6 +225,8 @@ src/shared/   game rules, daily menu generator, solver, tests
 src/server/   server routes, storage, daily post, scheduler
 src/client/   start screen, game screen, canvas renderer, art
 docs/media/   cover image, gallery images, subreddit icon and banner
+assets/       app icon
+scripts/      solver pre-check for the daily menu
 ```
 
 ## Development
