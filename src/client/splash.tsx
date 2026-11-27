@@ -1,7 +1,7 @@
 import './base.css';
 import './splash.css';
 
-import { requestExpandedMode } from '@devvit/web/client';
+import { navigateTo, requestExpandedMode } from '@devvit/web/client';
 import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { TABLE_GOAL, tableMeter, type TodayResponse } from '../shared/api';
@@ -126,6 +126,11 @@ const Splash = () => {
                 ? 'Play this archive cake'
                 : 'Cut the cake'}
         </button>
+        {today?.todayUrl && (
+          <button className="splash__today" onClick={() => navigateTo(today.todayUrl ?? '')}>
+            Today’s cake is out. Play it →
+          </button>
+        )}
         {me && me.played > 0 && (
           <span className="splash__count">
             You: <b>{me.played}</b> played · avg <b>{me.average.toFixed(0)}</b> · best <b>{me.best.toFixed(0)}</b>

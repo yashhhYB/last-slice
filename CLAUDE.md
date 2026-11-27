@@ -36,6 +36,11 @@ with Your cut / Crowd / Chef's cut views.
   app's pinned comment. Pinned comment carries a daily question.
 - Before serving, the player's piece only gets a rough tag (small / about fair / big). Never
   show its exact size before Serve: with free Undo that would make the game trial and error.
+- Daily post is self-healing (added 2026-11-27 after the Nov 27 midnight run produced nothing,
+  cause unknown): the scheduler runs every 30 minutes, every step is "at most once", and a visit
+  to any older post also makes sure today's post exists. Never go back to a single midnight run.
+- Voting works from any post, not only today's. Submission assets live in docs/media/ and the
+  Devpost text in docs/devpost-submission.md.
 - Decided against a separate practice plate (the brief says minimise setup screens); revisit
   only if hallway tests still show confusion.
 

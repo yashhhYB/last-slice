@@ -134,6 +134,7 @@ export const ensureDailyPost = async (date: DateKey = todayKey()): Promise<Daily
       textFallback: { text: fallbackText(level) },
     });
     await redis.hSet(POSTS_KEY, { [date]: post.id });
+    console.log(`posted Last Slice for ${date}: ${post.id}`);
     // A pinned welcome comment gives the thread a place to start, and score shares reply to it.
     await ensureSticky(date, post.id);
     return { postId: post.id, created: true };

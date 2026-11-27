@@ -37,6 +37,13 @@
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/menu/post-create"
+      },
+      {
+        "label": "Post the last 7 days of Last Slice",
+        "description": "Adds the past week as playable archive posts (never twice)",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/post-archive"
       }
     ]
   },
@@ -48,7 +55,7 @@
     "tasks": {
       "daily-post": {
         "endpoint": "/internal/scheduler/daily",
-        "cron": "0 0 * * *"
+        "cron": "*/30 * * * *"
       }
     }
   },

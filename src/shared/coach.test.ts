@@ -84,3 +84,20 @@ describe('coach', () => {
     }
   });
 });
+
+describe('coach, when you are already beating fair', () => {
+  it('talks about catching the chef, never about being "nicely even"', () => {
+    const level = testLevel({
+      guests: [GUESTS.kiki, GUESTS.bo],
+      maxCuts: 2,
+      toppings: [{ kind: 'cherry', x: -120, y: 0 }],
+    });
+    // Kiki gets a small cherry piece; the rest is split almost evenly, you take slightly more.
+    const r = play(level, [-90, 26]);
+    expect(r.score).toBeGreaterThan(104);
+    const tip = coachTip(level, r, r.score + 20);
+    expect(tip.text).not.toContain('Nicely even');
+    expect(tip.text).toContain('chef');
+    expect(tip.text.length).toBeLessThanOrEqual(90);
+  });
+});

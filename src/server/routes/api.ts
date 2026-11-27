@@ -20,7 +20,7 @@ import { FOODS, GUESTS, type GuestId } from '../../shared/level';
 import { shareLine } from '../../shared/share';
 import { voteOptions } from '../../shared/vote';
 import { baseDay, castVote, getDay, myVote, readVotes } from '../core/days';
-import { ensureSticky } from '../core/post';
+import { ensureDailyPost, ensureSticky } from '../core/post';
 import {
   bumpStats,
   bumpStreak,
@@ -123,6 +123,17 @@ api.get('/today', async (c) => {
   const { userId, username } = context;
   const rec = userId ? await getPlay(date, userId) : null;
   const tomorrow = (await baseDay(addDays(today, 1))).level;
+  // Self-healing: if the scheduler missed today's post, the first visit to any older post
+  // creates it (never twice), and older posts link to it.
+  let todayUrl: string | null = null;
+  if (date !== today) {
+    try {
+      const post = await ensureDailyPost(today);
+      if (post && context.subredditName) todayUrl = `https://www.reddit.com/r/${context.subredditName}/comments/${post.postId.replace('t3_', '')}`;
+    } catch (error) {
+      console.error('could not make sure today is posted', error);
+    }
+  }
   const body: TodayResponse = {
     type: 'today',
     level,
@@ -132,13 +143,14 @@ api.get('/today', async (c) => {
     streak: userId ? (await getStreak(userId, today)).streak : 0,
     players: await playerCount(date),
     played: rec && userId ? await buildResult(date, userId, rec, { saved: true }) : null,
-    tomorrow: { food: tomorrow.food, guests: tomorrow.guests.map((g) => g.id), vote: date === today ? await voteState(userId) : null },
+    tomorrow: { food: tomorrow.food, guests: tomorrow.guests.map((g) => g.id), vote: await voteState(userId) },
     subreddit: context.subredditName ?? null,
     me: userId ? await getMyStats(userId, today) : null,
     flair: userId ? await getFlairPref(userId) : 'unset',
     histogram: await dayHistogram(date),
     bonus: tableMeter(await dayHistogram(addDays(date, -1))).reached,
     votedFirst: votedFirst ? GUESTS[votedFirst].name : null,
+    todayUrl,
   };
   return c.json(body);
 });

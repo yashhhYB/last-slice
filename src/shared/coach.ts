@@ -73,8 +73,15 @@ export const coachTip = (level: Level, result: ServeResult, chefScore: number): 
     .map((pick) => ({ guest: level.guests.find((g) => g.id === pick.guest), piece: byId.get(pick.piece) }))
     .filter((x) => x.guest && x.piece && x.guest.taste.type !== 'biggest' && x.piece.share > minShare * 1.3)
     .sort((a, b) => (b.piece?.share ?? 0) - (a.piece?.share ?? 0))[0];
+  // Already beating a fair share: the advice is about catching the chef, not about being even.
+  const ahead = result.score >= 104;
+  const behind = Math.max(1, Math.round(chefScore - result.score));
   if (picky?.guest) {
-    return { guest: picky.guest.id, text: `Nicely even! To beat fair, shrink ${picky.guest.name}'s piece: only the taste matters.` };
+    return ahead
+      ? { guest: picky.guest.id, text: `Great read! Shrink ${picky.guest.name}'s piece a little more: the chef is ${behind} ahead.` }
+      : { guest: picky.guest.id, text: `Nicely even! To beat fair, shrink ${picky.guest.name}'s piece: only the taste matters.` };
   }
-  return { guest: null, text: 'Nicely even! Equal pieces score 100.' };
+  return ahead
+    ? { guest: null, text: `You beat fair! The chef is ${behind} ahead: trim the guests' pieces a touch more.` }
+    : { guest: null, text: 'Nicely even! Equal pieces score 100.' };
 };

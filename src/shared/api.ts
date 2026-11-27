@@ -103,6 +103,8 @@ export type TodayResponse = {
   readonly bonus: boolean;
   /** The table voted for today's first picker (their name), or null. */
   readonly votedFirst: string | null;
+  /** On an older post: where today's cake is, so the player can jump to it. */
+  readonly todayUrl: string | null;
 };
 
 export type VoteResponse = { readonly type: 'vote'; readonly ok: boolean; readonly vote: VoteState | null };

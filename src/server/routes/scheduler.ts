@@ -7,15 +7,16 @@ import { ensureDailyPost, postPodium, yesterday } from '../core/post';
 export const scheduler = new Hono();
 
 /**
- * Runs at 00:00 UTC (see devvit.json). Verifies today's cake (chef's best ≥ fair),
- * posts it once, then comments yesterday's final podium on yesterday's post.
+ * Runs every 30 minutes (see devvit.json), not just at midnight: every step is "at most once",
+ * so a run that was skipped or cut short is healed by the next one instead of losing the day.
+ * Verifies today's cake (chef's best ≥ fair), posts it once, then comments yesterday's final
+ * podium on yesterday's post.
  */
 scheduler.post('/daily', async (c) => {
   const today = todayKey();
   try {
     await getDay(today);
-    const post = await ensureDailyPost(today);
-    console.log(`daily post for ${today}: ${post?.postId ?? 'already in progress'} (created: ${post?.created ?? false})`);
+    await ensureDailyPost(today);
   } catch (error) {
     console.error('daily post failed', error);
   }

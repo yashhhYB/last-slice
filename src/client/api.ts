@@ -67,6 +67,7 @@ const localToday = (): TodayResponse => {
     histogram,
     bonus: demo,
     votedFirst: null,
+    todayUrl: null,
   };
 };
 
